@@ -1,67 +1,67 @@
 # BurpSuiteMcp
 
+**English** | [简体中文](README_CN.md)
+
 [![GitHub release](https://img.shields.io/github/v/release/AJings3c/BurpSuiteMcp)](https://github.com/AJings3c/BurpSuiteMcp/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
 
-一个本地优先的 Burp Suite MCP 扩展：通过带 Bearer 认证的 Stateful Streamable HTTP，把 HTTP、WebSocket、Scanner 和 Collaborator/OAST 能力安全地提供给 AI 客户端，并在 Burp 内完整展示 AI 调用了什么、发送了什么、收到了什么。
+A local-first Burp Suite MCP extension that exposes HTTP, WebSocket, Scanner, and Collaborator/OAST capabilities to AI clients over authenticated Stateful Streamable HTTP—while showing exactly what the AI called, sent, and received inside Burp.
 
-> Local-first Burp Suite MCP extension with authenticated Streamable HTTP, operator-controlled capabilities, and complete in-Burp AI activity auditing.
+## Why BurpSuiteMcp
 
-## 为什么使用 BurpSuiteMcp
+Many Burp MCP integrations focus only on letting an AI call tools. They do not give the operator a clear view of what the AI actually did. BurpSuiteMcp treats observability and operator control as first-class features:
 
-很多 Burp MCP 实现只解决“让 AI 调用工具”，却没有让操作员清楚看到 AI 实际做了什么。BurpSuiteMcp 把可观测性和权限边界作为核心能力：
+- **Native Streamable HTTP**: built on the official MCP Java SDK 2.0.0, without legacy HTTP+SSE or in-process stdio.
+- **Complete in-Burp auditing**: records the input, actual output, status, duration, related artifacts, active requests, and asynchronous events for every tool/resource call.
+- **Operator-controlled capabilities**: active HTTP, Active WebSocket, Collaborator/OAST, and Active Scanner are disabled by default and can only be enabled in the local Burp UI.
+- **On-demand evidence access**: raw messages are exposed through bounded artifact/resource chunks instead of flooding the AI context with complete histories.
+- **Secure defaults**: listens only on `127.0.0.1`, authenticates every request with a Bearer Token, restricts access to the Burp suite scope, and redacts sensitive data by default.
 
-- **原生 Streamable HTTP**：使用官方 MCP Java SDK 2.0.0，不依赖旧式 HTTP+SSE 或 Burp 进程内 stdio。
-- **Burp 内完整审计**：记录每次 tool/resource 调用的输入、实际输出、状态、耗时、关联 artifact、主动请求和异步事件。
-- **操作员控制权限**：主动 HTTP、Active WebSocket、Collaborator/OAST 和 Active Scanner 默认关闭，只能在本地 Burp UI 中开启。
-- **证据按需读取**：原始报文通过统一 artifact/resource 分块读取，避免一次把完整历史塞进 AI 上下文。
-- **安全默认值**：只监听 `127.0.0.1`，所有请求验证 Bearer Token，默认仅访问 suite scope 并对敏感数据脱敏。
+## Quick Installation
 
-## 快速安装
+### Option 1: Download a Release
 
-### 方式一：下载 Release
+1. Download `burp-suite-mcp.jar` from [GitHub Releases](https://github.com/AJings3c/BurpSuiteMcp/releases).
+2. In Burp Suite, open `Extensions` → `Installed` → `Add`.
+3. Select `Java` as the extension type and load the downloaded JAR.
+4. Open Burp's `MCP` tab and confirm that the server status is running.
+5. Copy the displayed `MCP address` and `Bearer token`.
 
-1. 从 [GitHub Releases](https://github.com/AJings3c/BurpSuiteMcp/releases) 下载 `burp-suite-mcp.jar`。
-2. 在 Burp Suite 中打开 `Extensions` → `Installed` → `Add`。
-3. `Extension type` 选择 `Java`，加载下载的 JAR。
-4. 打开 Burp 的 `MCP` 页签，确认服务状态为“运行中”。
-5. 复制页面中的 `MCP 地址` 和 `Bearer 令牌`。
+### Option 2: Build from Source
 
-### 方式二：从源码构建
+JDK 17 or later is required. The repository includes Maven Wrapper, so a system Maven installation is not needed.
 
-要求 JDK 17 或更高版本。仓库包含 Maven Wrapper，不需要单独安装 Maven。
-
-Windows PowerShell：
+Windows PowerShell:
 
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
-Linux/macOS：
+Linux/macOS:
 
 ```bash
 chmod +x mvnw
 ./mvnw clean verify
 ```
 
-构建产物位于：
+The loadable extension is generated at:
 
 ```text
 target/burp-suite-mcp.jar
 ```
 
-## 配置 MCP 客户端
+## Configure an MCP Client
 
-连接参数固定为：
+Use the following connection settings:
 
-| 字段 | 值 |
+| Field | Value |
 |---|---|
 | Transport | `Streamable HTTP` |
 | URL | `http://127.0.0.1:9876/mcp` |
-| Header | `Authorization: Bearer <Burp MCP 页签中的令牌>` |
+| Header | `Authorization: Bearer <token from Burp's MCP tab>` |
 
-支持远程/HTTP MCP 的客户端通常可以使用下面的等价配置：
+Clients that support remote/HTTP MCP servers generally accept an equivalent configuration:
 
 ```json
 {
@@ -76,73 +76,73 @@ target/burp-suite-mcp.jar
 }
 ```
 
-不同客户端可能使用 `servers`、`mcpServers` 或图形表单，但必须保持相同的 URL、Streamable HTTP transport 和 Authorization Header。不要选择 `SSE` 或 `stdio`。
+The top-level field may be named `servers`, `mcpServers`, or represented by a GUI form, depending on the client. The URL, Streamable HTTP transport, and Authorization header must remain the same. Do not select `SSE` or `stdio`.
 
-连接后建议先调用：
+After connecting, call:
 
 ```text
 server_status
 ```
 
-成功时会返回 `RUNNING`、endpoint、版本和当前并发状态。
+A successful response includes `RUNNING`, the endpoint, version, and current concurrency state.
 
-> 不要把真实 Bearer Token 提交到 Git、公开 Issue、截图或共享配置中。Token 由扩展随机生成，并保存在 Burp 用户级 preferences 中。
+> Never commit the real Bearer Token to Git or expose it in public issues, screenshots, or shared configuration. The extension generates it randomly and stores it in Burp user-level preferences.
 
-### 常见连接问题
+### Common Connection Problems
 
-- `401 Unauthorized`：检查 Header 是否缺失、是否包含 `Bearer ` 前缀，以及是否误用了旧 Token。
-- `403 Forbidden`：客户端请求携带了浏览器 Origin，或 Host 不在本地 allowlist；不要从普通网页 JavaScript 直接连接。
-- 连接被拒绝：确认 Burp 正在运行、扩展已加载、服务没有被手动停止，并检查本机 `9876` 端口是否被占用。
-- 工具列表缺少主动能力：在 Burp `MCP` 页签开启对应操作员开关，并确认当前 Burp Edition 支持该能力。
-- 只能读取脱敏数据：将 data profile 切换到 `FULL_FIDELITY`，同时确认目标位于当前 suite scope。
+- `401 Unauthorized`: verify that the header exists, includes the `Bearer ` prefix, and does not contain an old token.
+- `403 Forbidden`: the request contains a browser Origin or a Host outside the local allowlist. Do not connect directly from ordinary web-page JavaScript.
+- Connection refused: make sure Burp is running, the extension is loaded, the server was not stopped manually, and local port `9876` is available.
+- Active tools are missing: enable the corresponding operator switch in Burp's `MCP` tab and confirm that the current Burp Edition supports the capability.
+- Only redacted data is returned: switch the data profile to `FULL_FIDELITY` and confirm that the target is inside the current suite scope.
 
-## 默认权限模型
+## Default Permission Model
 
-首次加载使用以下安全默认值：
+The extension starts with the following safe defaults:
 
-| 设置 | 默认值 | 作用 |
+| Setting | Default | Effect |
 |---|---|---|
-| 数据级别 | `REDACTED` | 返回可用证据，但遮罩常见密码、Token、Cookie 等敏感内容 |
-| 数据范围 | `SUITE_SCOPE_ONLY` | 只允许访问当前 Burp suite scope 内的目标 |
-| 主动 HTTP | 关闭 | 禁止 AI 主动发送 HTTP 请求 |
-| Active WebSocket | 关闭 | 禁止 AI 创建和发送 WebSocket 会话 |
-| Collaborator/OAST | 关闭 | 禁止 AI 创建或轮询 Collaborator client |
-| Active Scanner | 关闭 | 禁止 AI 启动 Burp Scanner audit |
-| 跨重启审计 | 关闭 | 审计默认只保存在当前 Burp 进程内 |
+| Data profile | `REDACTED` | Returns usable evidence while masking common passwords, tokens, cookies, and other secrets |
+| Data scope | `SUITE_SCOPE_ONLY` | Allows access only to targets in the current Burp suite scope |
+| Active HTTP | Disabled | Prevents the AI from sending active HTTP requests |
+| Active WebSocket | Disabled | Prevents the AI from creating or sending WebSocket sessions |
+| Collaborator/OAST | Disabled | Prevents the AI from creating or polling Collaborator clients |
+| Active Scanner | Disabled | Prevents the AI from starting Burp Scanner audits |
+| Cross-restart audit persistence | Disabled | Keeps audit data in the current Burp process only |
 
-需要完整原始字节时，可由本地操作员切换到 `FULL_FIDELITY`。需要主动行为时，应先把目标加入 Burp suite scope，再单独开启相应能力。AI 输入中的 `force`、`unsafe` 等字段不能绕过这些本地策略。
+To read exact raw bytes, the local operator can switch the data profile to `FULL_FIDELITY`. Before enabling an active capability, add the target to Burp's suite scope and then enable only the required switch. AI-provided fields such as `force` or `unsafe` cannot bypass these local policies.
 
-## 能力概览
+## Capability Overview
 
-### HTTP 与证据
+### HTTP and Evidence
 
-- `proxy_history_list`：搜索和分页读取 Proxy history。
-- `site_map_list` / `site_map_get`：搜索 Site map 并取得完整 HTTP evidence。
-- `operator_selection_list` / `operator_selection_get`：读取操作员通过 Burp 右键菜单显式暴露的 HTTP 消息。
-- `http_exchange_get` / `http_exchange_search`：读取或搜索 request、response、headers、body 和 timing。
-- `artifact_read`：为不支持 MCP resources 的客户端读取 artifact 或原始字节分块。
-- `http_send`：发送原始 HTTP 请求并保留完整主动请求审计。
-- `http_timing_compare`：对 baseline/probe 交错采样，比较 TTFB 或完整响应耗时。
+- `proxy_history_list`: search and page through Proxy history.
+- `site_map_list` / `site_map_get`: search the Site map and obtain complete HTTP evidence.
+- `operator_selection_list` / `operator_selection_get`: read HTTP messages explicitly exposed through Burp's context menu.
+- `http_exchange_get` / `http_exchange_search`: read or search requests, responses, headers, bodies, and timing information.
+- `artifact_read`: read artifacts or raw byte chunks for clients that do not support MCP resources.
+- `http_send`: send a raw HTTP request while retaining a complete active-request audit trail.
+- `http_timing_compare`: interleave baseline/probe samples and compare TTFB or complete-response timing.
 
 ### WebSocket
 
-- `websocket_history_list` / `websocket_message_get`：读取 Proxy WebSocket history。
-- `websocket_connect` / `websocket_send`：创建主动会话并发送文本或二进制帧。
-- `websocket_receive` / `websocket_session_status` / `websocket_close`：增量接收、查询和关闭会话。
+- `websocket_history_list` / `websocket_message_get`: read Proxy WebSocket history.
+- `websocket_connect` / `websocket_send`: create active sessions and send text or binary frames.
+- `websocket_receive` / `websocket_session_status` / `websocket_close`: receive incrementally, inspect, and close sessions.
 
 ### Scanner
 
-- `scanner_issue_list` / `scanner_issue_get`：读取 Scanner issue、marker、HTTP evidence 和关联 OAST。
-- `scanner_audit_list` / `scanner_audit_start` / `scanner_audit_status` / `scanner_audit_cancel`：管理 Professional active audit task。
+- `scanner_issue_list` / `scanner_issue_get`: read Scanner issues, markers, HTTP evidence, and linked OAST interactions.
+- `scanner_audit_list` / `scanner_audit_start` / `scanner_audit_status` / `scanner_audit_cancel`: manage Professional active-audit tasks.
 
 ### Collaborator/OAST
 
-- `collaborator_create` / `collaborator_generate_payload`：创建临时 client handle 和关联 payload，不暴露 secret key。
-- `collaborator_poll` / `collaborator_wait`：增量取得 DNS、HTTP 和 SMTP interaction。
+- `collaborator_create` / `collaborator_generate_payload`: create temporary client handles and correlated payloads without exposing secret keys.
+- `collaborator_poll` / `collaborator_wait`: incrementally obtain DNS, HTTP, and SMTP interactions.
 
 ### MCP Resources
 
-结构化证据和原始字节使用统一的 `burp://` resource：
+Structured evidence and raw bytes use a unified set of `burp://` resources:
 
 ```text
 burp://artifact/{artifactId}
@@ -150,71 +150,71 @@ burp://artifact/{artifactId}/{side}/raw/{offset}/{length}
 burp://artifact/{artifactId}/body/{side}/{offset}/{length}
 ```
 
-EvidenceStore 默认使用 30 分钟 TTL、最多 500 项和 256 MiB 总预算；artifact ID 使用不可枚举随机值并绑定当前 Bearer principal。
+EvidenceStore uses a 30-minute TTL, a maximum of 500 artifacts, and a 256 MiB total budget by default. Artifact IDs are non-enumerable random values bound to the current Bearer principal.
 
-## AI 操作审计
+## AI Activity Auditing
 
-Burp 的 `MCP` 页签包含三个工作区：
+Burp's `MCP` tab contains three workspaces:
 
-- **服务概览**：服务状态、endpoint、Token、数据 profile、scope 和主动能力开关。
-- **MCP 调用记录**：每次调用从“执行中”更新到“成功/失败”，可查看完整输入、实际输出、关联活动和异步事件。
-- **AI 发包记录**：单独展示 AI 主动 HTTP 的请求、响应、状态、耗时和来源调用，并支持发送到 Repeater 或加入 Site map。
+- **Server overview**: server state, endpoint, token, data profile, scope, and active-capability switches.
+- **MCP call log**: each call moves from running to succeeded/failed, with complete input, actual output, related activity, and asynchronous events.
+- **AI request log**: separately shows active HTTP requests, responses, status, timing, and source calls, with actions for sending to Repeater or adding to the Site map.
 
-敏感值默认只在显示层遮罩，本地操作员可以显式查看完整内容。可选的跨重启审计使用当前 Bearer Token 派生的 AES-256-GCM 密钥，加密保存到：
+Sensitive values are masked only at the display layer by default; the local operator can explicitly reveal the complete content. Optional cross-restart auditing derives an AES-256-GCM key from the current Bearer Token and stores the encrypted journal at:
 
 ```text
 ~/.burpsuitemcp/audit-v1.enc
 ```
 
-MCP 服务只能审计客户端实际通过协议发送的 tool/resource 调用，无法看到 AI 客户端内部未传输的对话、推理或计划。
+The server can only audit tool/resource calls that the client actually sends over MCP. It cannot see conversations, reasoning, or plans that remain internal to the AI client.
 
-## Burp Edition 支持
+## Burp Edition Support
 
-| 能力 | Community | Professional |
+| Capability | Community | Professional |
 |---|:---:|:---:|
 | Proxy/Site map HTTP evidence | ✅ | ✅ |
 | Operator selection | ✅ | ✅ |
-| 主动 HTTP 与 timing compare | ✅ | ✅ |
+| Active HTTP and timing comparison | ✅ | ✅ |
 | WebSocket history / Active WebSocket | ✅ | ✅ |
-| Scanner issue / Active Scanner | — | ✅ |
+| Scanner issues / Active Scanner | — | ✅ |
 | Collaborator/OAST | — | ✅ |
 
-不受当前 Edition 支持的工具不会注册，而不是在每次调用时返回模糊错误。
+Tools that are unavailable in the current Edition are not registered, instead of returning ambiguous errors on every call.
 
-## 安全边界
+## Security Boundaries
 
-- listener 固定绑定 `127.0.0.1`，不支持 `0.0.0.0`、远程监听或内置 TLS。
-- GET、POST 和 DELETE 请求都必须携带相同的 Bearer Token。
-- Host 仅允许本地地址，并拒绝普通浏览器 Origin；不设置 wildcard CORS。
-- 主动 HTTP、WebSocket 和 Scanner 在执行时重新检查 suite scope，并阻止把扩展自身 MCP listener 当作目标。
-- 完整输入、输出和原始流量可能包含敏感数据；请谨慎启用 `FULL_FIDELITY` 和持久化审计。
+- The listener is fixed to `127.0.0.1`; `0.0.0.0`, remote binding, and built-in TLS are not supported.
+- Every GET, POST, and DELETE request must include the same Bearer Token.
+- Host is restricted to local addresses and ordinary browser Origins are rejected; wildcard CORS is never enabled.
+- Active HTTP, WebSocket, and Scanner actions re-check the suite scope at execution time and block the extension's own MCP listener as a target.
+- Complete inputs, outputs, and raw traffic may contain sensitive data. Enable `FULL_FIDELITY` and persistent auditing carefully.
 
-发现安全问题时，请不要提交公开 Issue，请使用 GitHub Private Vulnerability Reporting。
+Do not open a public issue for an unpatched security vulnerability. Use GitHub Private Vulnerability Reporting instead.
 
-## 当前边界
+## Current Limitations
 
-- 不提供旧式 HTTP+SSE 或内置 stdio transport。
-- Montoya Repeater API 不能读取当前 tab；需要在 Repeater、Proxy、Site map 或消息编辑器中右键选择 `Expose selected HTTP message(s) to MCP`。
-- Scanner 状态事件只在创建、查询、取消、过期或淘汰时记录，不会为了审计在后台持续轮询 Burp Scanner。
-- 尚未提供逐次 approval、审计文件导入/导出，以及 MCP progress/cancellation 的完整集成。
+- Legacy HTTP+SSE and built-in stdio transports are not provided.
+- The Montoya Repeater API cannot read the current tab. In Repeater, Proxy, Site map, or an HTTP message editor, use the `Expose selected HTTP message(s) to MCP` context-menu action.
+- Scanner status events are recorded when a task is created, queried, canceled, expired, or evicted. The extension does not continuously poll Burp Scanner just for auditing.
+- Per-call approval, audit-file import/export, and complete MCP progress/cancellation integration are not implemented yet.
 
-## 技术栈与开发验证
+## Technology and Development Verification
 
 - Java 17+
-- Burp Montoya API `2025.10`，`provided` scope
+- Burp Montoya API `2025.10` with `provided` scope
 - MCP Java SDK `2.0.0`
 - Embedded Tomcat `11.0.24`
 - Maven Wrapper `3.9.11`
 - JUnit + ArchUnit
 
-提交代码前执行完整验证：
+Run the complete verification suite before submitting code:
 
 ```powershell
 .\mvnw.cmd clean verify
 ```
 
-测试覆盖 MCP initialize、tools/resources、Bearer/Host/Origin 安全检查、EvidenceStore、主动 HTTP/WebSocket、Scanner、OAST、完整调用审计和架构依赖边界。
+The test suite covers MCP initialization, tools/resources, Bearer/Host/Origin security checks, EvidenceStore, active HTTP/WebSocket, Scanner, OAST, complete call auditing, and architecture dependency boundaries.
 
 ## License
 
-BurpSuiteMcp 使用 [MIT License](LICENSE)。
+BurpSuiteMcp is available under the [MIT License](LICENSE).

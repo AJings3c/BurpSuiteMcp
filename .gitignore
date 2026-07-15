@@ -4,6 +4,7 @@
 /research/
 /*.md
 !/README.md
+!/README_CN.md
 
 # Java build output and local tooling.
 target/
