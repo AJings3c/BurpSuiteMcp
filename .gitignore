@@ -1,0 +1,23 @@
+# Local planning, design, research, and release material is not published.
+/.github/
+/docs/
+/research/
+/*.md
+!/README.md
+
+# Java build output and local tooling.
+target/
+.tools/
+
+# IDE metadata.
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+
+# Local runtime and diagnostic files.
+*.log
+hs_err_pid*
+replay_pid*
