@@ -1,10 +1,12 @@
-# BurpSuiteMcp
-
-**English** | [简体中文](README_CN.md)
-
-[![GitHub release](https://img.shields.io/github/v/release/AJings3c/BurpSuiteMcp)](https://github.com/AJings3c/BurpSuiteMcp/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
+<div align="center">
+  <h1>BurpSuiteMcp</h1>
+  <p><strong>English</strong>&nbsp;|&nbsp;<a href="README_CN.md">简体中文</a></p>
+  <p>
+    <a href="https://github.com/AJings3c/BurpSuiteMcp/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/AJings3c/BurpSuiteMcp"></a>
+    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+    <a href="pom.xml"><img alt="Java 17+" src="https://img.shields.io/badge/Java-17%2B-orange.svg"></a>
+  </p>
+</div>
 
 A local-first Burp Suite MCP extension that exposes HTTP, WebSocket, Scanner, and Collaborator/OAST capabilities to AI clients over authenticated Stateful Streamable HTTP—while showing exactly what the AI called, sent, and received inside Burp.
 

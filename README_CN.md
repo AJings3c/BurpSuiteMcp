@@ -1,10 +1,12 @@
-# BurpSuiteMcp
-
-[English](README.md) | **简体中文**
-
-[![GitHub release](https://img.shields.io/github/v/release/AJings3c/BurpSuiteMcp)](https://github.com/AJings3c/BurpSuiteMcp/releases)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Java 17+](https://img.shields.io/badge/Java-17%2B-orange.svg)](pom.xml)
+<div align="center">
+  <h1>BurpSuiteMcp</h1>
+  <p><a href="README.md">English</a>&nbsp;|&nbsp;<strong>简体中文</strong></p>
+  <p>
+    <a href="https://github.com/AJings3c/BurpSuiteMcp/releases"><img alt="GitHub release" src="https://img.shields.io/github/v/release/AJings3c/BurpSuiteMcp"></a>
+    <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+    <a href="pom.xml"><img alt="Java 17+" src="https://img.shields.io/badge/Java-17%2B-orange.svg"></a>
+  </p>
+</div>
 
 一个本地优先的 Burp Suite MCP 扩展：通过带 Bearer 认证的 Stateful Streamable HTTP，把 HTTP、WebSocket、Scanner 和 Collaborator/OAST 能力安全地提供给 AI 客户端，并在 Burp 内完整展示 AI 调用了什么、发送了什么、收到了什么。
 
